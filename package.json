@@ -1,0 +1,19 @@
+{
+  "name": "pixel-mecha-battle",
+  "version": "1.0.0",
+  "description": "像素风机甲对战小游戏",
+  "main": "index.html",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "serve": "python3 -m http.server 8080",
+    "test": "npx playwright test",
+    "deploy": "echo '部署说明: 直接将 index.html 文件上传到静态文件服务器即可'"
+  },
+  "keywords": ["game", "pixel", "mecha", "battle"],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.59.1"
+  }
+}

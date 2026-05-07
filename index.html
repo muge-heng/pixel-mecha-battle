@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>像素风机甲对战</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(180deg, #0a0a1a 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Press Start 2P', 'Courier New', monospace;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            width: 900px;
+            background: #0d0d1a;
+            border: 4px solid #FFD700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3), inset 0 0 60px rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .game-header {
+            background: linear-gradient(90deg, #1a1a2e 0%, #2a2a4e 50%, #1a1a2e 100%);
+            padding: 15px 20px;
+            border-bottom: 3px solid #FFD700;
+            text-align: center;
+        }
+
+        .game-title {
+            color: #FFD700;
+            font-size: 24px;
+            text-shadow: 3px 3px 0 #aa8800, 0 0 20px rgba(255, 215, 0, 0.5);
+            letter-spacing: 4px;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: #1a1a2e;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .controls-panel {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 20px;
+            background: linear-gradient(90deg, #1a1a2e 0%, #2a2a4e 50%, #1a1a2e 100%);
+            border-top: 3px solid #FFD700;
+        }
+
+        .player-controls {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .player-controls.red {
+            border: 2px solid #FF4444;
+            margin-right: 10px;
+        }
+
+        .player-controls.blue {
+            border: 2px solid #4444FF;
+            margin-left: 10px;
+        }
+
+        .player-controls h3 {
+            font-size: 10px;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .player-controls.red h3 {
+            color: #FF4444;
+            text-shadow: 0 0 10px rgba(255, 68, 68, 0.5);
+        }
+
+        .player-controls.blue h3 {
+            color: #4444FF;
+            text-shadow: 0 0 10px rgba(68, 68, 255, 0.5);
+        }
+
+        .control-row {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin: 5px 0;
+        }
+
+        .key {
+            background: linear-gradient(180deg, #3a3a5a 0%, #2a2a4a 100%);
+            border: 2px solid #5a5a7a;
+            border-radius: 4px;
+            padding: 6px 10px;
+            color: #aaa;
+            font-size: 8px;
+            min-width: 35px;
+            text-align: center;
+            box-shadow: 0 3px 0 #1a1a2a;
+        }
+
+        .key.pressed {
+            background: linear-gradient(180deg, #FFD700 0%, #cc9900 100%);
+            color: #1a1a2e;
+            box-shadow: 0 1px 0 #aa8800;
+            transform: translateY(2px);
+        }
+
+        .menu-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(10, 10, 26, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .menu-overlay.hidden {
+            display: none;
+        }
+
+        .menu-title {
+            font-size: 28px;
+            color: #FFD700;
+            text-shadow: 4px 4px 0 #aa8800, 0 0 30px rgba(255, 215, 0, 0.7);
+            margin-bottom: 40px;
+            animation: titlePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes titlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .start-btn {
+            background: linear-gradient(180deg, #FF4444 0%, #cc2222 100%);
+            border: 3px solid #ff6666;
+            border-radius: 8px;
+            padding: 15px 40px;
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 5px 0 #881111;
+            text-shadow: 2px 2px 0 #881111;
+        }
+
+        .start-btn:hover {
+            background: linear-gradient(180deg, #ff5555 0%, #dd3333 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #881111;
+        }
+
+        .start-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #881111;
+        }
+
+        .game-over-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(10, 10, 26, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .game-over-overlay.hidden {
+            display: none;
+        }
+
+        .winner-text {
+            font-size: 20px;
+            margin-bottom: 30px;
+            text-shadow: 3px 3px 0 #000;
+        }
+
+        .winner-text.red {
+            color: #FF4444;
+        }
+
+        .winner-text.blue {
+            color: #4444FF;
+        }
+
+        .pixel-decoration {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background-image: 
+                linear-gradient(45deg, rgba(255, 215, 0, 0.03) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(255, 215, 0, 0.03) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(255, 215, 0, 0.03) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(255, 215, 0, 0.03) 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.1),
+                rgba(0, 0, 0, 0.1) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="pixel-decoration"></div>
+        <div class="scanlines"></div>
+        
+        <div class="game-header">
+            <h1 class="game-title">⚔️ 像素风机甲对战 ⚔️</h1>
+        </div>
+        
+        <canvas id="gameCanvas" width="900" height="450"></canvas>
+        
+        <div class="controls-panel">
+            <div class="player-controls red">
+                <h3>🔴 红色暴风</h3>
+                <div class="control-row">
+                    <div class="key" id="key-w">W</div>
+                </div>
+                <div class="control-row">
+                    <div class="key" id="key-a">A</div>
+                    <div class="key" id="key-s">S</div>
+                    <div class="key" id="key-d">D</div>
+                </div>
+                <div class="control-row">
+                    <div class="key" id="key-space">SPACE</div>
+                    <div class="key" id="key-q">Q</div>
+                </div>
+            </div>
+            <div class="player-controls blue">
+                <h3>🔵 蓝色雷霆</h3>
+                <div class="control-row">
+                    <div class="key" id="key-up">↑</div>
+                </div>
+                <div class="control-row">
+                    <div class="key" id="key-left">←</div>
+                    <div class="key" id="key-down">↓</div>
+                    <div class="key" id="key-right">→</div>
+                </div>
+                <div class="control-row">
+                    <div class="key" id="key-enter">ENTER</div>
+                    <div class="key" id="key-p">P</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="menu-overlay" id="menuOverlay">
+            <h1 class="menu-title">⚔️ 机甲对战 ⚔️</h1>
+            <button class="start-btn" id="startBtn">开始战斗</button>
+        </div>
+
+        <div class="game-over-overlay hidden" id="gameOverOverlay">
+            <h2 class="winner-text" id="winnerText"></h2>
+            <button class="start-btn" id="restartBtn">再来一局</button>
+        </div>
+    </div>
+
+    <script>
+        const PIXEL_SIZE = 4;
+        const GROUND_Y = 380;
+        const GRAVITY = 0.6;
+        const JUMP_FORCE = -14;
+
+        class Particle {
+            constructor(x, y, color, vx, vy, life) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.vx = vx;
+                this.vy = vy;
+                this.life = life;
+                this.maxLife = life;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.2;
+                this.life--;
+                return this.life > 0;
+            }
+
+            render(ctx) {
+                const alpha = this.life / this.maxLife;
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = alpha;
+                ctx.fillRect(this.x, this.y, PIXEL_SIZE, PIXEL_SIZE);
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        class Mecha {
+            constructor(x, name, color, accentColor, controls, stats) {
+                this.x = x;
+                this.y = GROUND_Y;
+                this.name = name;
+                this.color = color;
+                this.accentColor = accentColor;
+                this.controls = controls;
+                
+                this.maxHp = stats.maxHp;
+                this.hp = this.maxHp;
+                this.attackPower = stats.attackPower;
+                this.defense = stats.defense;
+                this.speed = stats.speed;
+                
+                this.vx = 0;
+                this.vy = 0;
+                this.facing = x < 450 ? 1 : -1;
+                this.state = 'idle';
+                this.isGrounded = true;
+                this.isCrouching = false;
+                this.isDefending = false;
+                this.isSpecialReady = true;
+                
+                this.energy = 100;
+                this.maxEnergy = 100;
+                this.attackCooldown = 0;
+                this.hurtTimer = 0;
+                this.defendTimer = 0;
+                this.specialCooldown = 0;
+                
+                this.animFrame = 0;
+                this.animTimer = 0;
+                
+                this.width = 48;
+                this.height = 64;
+            }
+
+            update(input, opponent) {
+                if (this.hp <= 0) return;
+
+                this.animTimer++;
+                if (this.animTimer > 8) {
+                    this.animTimer = 0;
+                    this.animFrame = (this.animFrame + 1) % 4;
+                }
+
+                if (this.attackCooldown > 0) this.attackCooldown--;
+                if (this.hurtTimer > 0) this.hurtTimer--;
+                if (this.defendTimer > 0) this.defendTimer--;
+                if (this.specialCooldown > 0) this.specialCooldown--;
+
+                if (this.state === 'hurt') {
+                    this.vx *= 0.8;
+                } else if (this.state !== 'attacking') {
+                    this.vx = 0;
+                    
+                    if (input.isPressed(this.controls.moveLeft)) {
+                        this.vx = -this.speed;
+                        this.facing = -1;
+                        this.state = 'moving';
+                    } else if (input.isPressed(this.controls.moveRight)) {
+                        this.vx = this.speed;
+                        this.facing = 1;
+                        this.state = 'moving';
+                    } else {
+                        this.state = 'idle';
+                    }
+
+                    if (input.isPressed(this.controls.jump) && this.isGrounded && !this.isCrouching) {
+                        this.vy = JUMP_FORCE;
+                        this.isGrounded = false;
+                    }
+
+                    this.isCrouching = input.isPressed(this.controls.crouch);
+
+                    if (input.isPressed(this.controls.defend)) {
+                        this.isDefending = true;
+                        this.defendTimer = 5;
+                        this.energy = Math.max(0, this.energy - 0.3);
+                        this.state = 'defending';
+                    } else {
+                        this.isDefending = false;
+                    }
+
+                    if (!this.isDefending && this.energy < this.maxEnergy) {
+                        this.energy += 0.15;
+                    }
+
+                    if (input.isPressed(this.controls.attack) && this.attackCooldown === 0 && !this.isCrouching) {
+                        this.attack(opponent);
+                    }
+
+                    if (input.isPressed(this.controls.special) && this.specialCooldown === 0 && this.isSpecialReady) {
+                        this.useSpecial(opponent);
+                    }
+                }
+
+                this.facing = this.x < opponent.x ? 1 : -1;
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (!this.isGrounded) {
+                    this.vy += GRAVITY;
+                }
+
+                if (this.y >= GROUND_Y) {
+                    this.y = GROUND_Y;
+                    this.vy = 0;
+                    this.isGrounded = true;
+                }
+
+                this.x = Math.max(this.width / 2, Math.min(900 - this.width / 2, this.x));
+            }
+
+            attack(opponent) {
+                this.state = 'attacking';
+                this.attackCooldown = 25;
+                
+                const attackRange = 70;
+                const distance = Math.abs(this.x - opponent.x);
+                
+                if (distance < attackRange) {
+                    let damage = this.attackPower;
+                    if (opponent.isDefending) {
+                        damage *= (1 - opponent.defense - 0.3);
+                        opponent.energy = Math.max(0, opponent.energy - 15);
+                    } else {
+                        damage *= (1 - opponent.defense);
+                    }
+                    opponent.takeDamage(Math.floor(damage));
+                }
+            }
+
+            useSpecial(opponent) {
+                this.state = 'attacking';
+                this.specialCooldown = 120;
+                this.isSpecialReady = false;
+                this.energy = 0;
+                
+                const specialDamage = this.attackPower * 2;
+                const distance = Math.abs(this.x - opponent.x);
+                
+                if (distance < 150) {
+                    let damage = specialDamage;
+                    if (opponent.isDefending) {
+                        damage *= (1 - opponent.defense - 0.3);
+                    }
+                    opponent.takeDamage(Math.floor(damage));
+                }
+                
+                setTimeout(() => {
+                    if (this.hp > 0) {
+                        this.isSpecialReady = true;
+                    }
+                }, 3000);
+            }
+
+            takeDamage(amount) {
+                this.hp = Math.max(0, this.hp - amount);
+                this.state = 'hurt';
+                this.hurtTimer = 15;
+                this.isDefending = false;
+                
+                this.vx = (this.x < 450 ? -1 : 1) * 5;
+            }
+
+            render(ctx) {
+                ctx.save();
+                
+                const renderX = this.x - this.width / 2;
+                const renderY = this.y - this.height;
+                
+                const bobOffset = Math.sin(this.animTimer * 0.3) * 2;
+                const crouchOffset = this.isCrouching ? 15 : 0;
+                
+                const scaleX = this.facing;
+                
+                if (this.hurtTimer > 0 && this.hurtTimer % 4 < 2) {
+                    ctx.globalAlpha = 0.5;
+                }
+
+                if (this.isDefending) {
+                    ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y - this.height / 2, 50, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.strokeStyle = '#FFD700';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                }
+
+                if (this.state === 'attacking') {
+                    const punchOffset = this.facing * 30;
+                    ctx.fillStyle = this.accentColor;
+                    ctx.fillRect(this.x + punchOffset, this.y - 40, 20, 8);
+                }
+
+                ctx.fillStyle = this.color;
+                
+                ctx.fillRect(renderX + 16, renderY + 5 + bobOffset - crouchOffset, 16, 8);
+                
+                ctx.fillRect(renderX + 12, renderY + 13 + bobOffset - crouchOffset, 24, 20);
+                
+                ctx.fillStyle = this.accentColor;
+                ctx.fillRect(renderX + 14, renderY + 15 + bobOffset - crouchOffset, 8, 6);
+                ctx.fillRect(renderX + 26, renderY + 15 + bobOffset - crouchOffset, 8, 6);
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(renderX + 16, renderY + 17 + bobOffset - crouchOffset, 3, 3);
+                ctx.fillRect(renderX + 28, renderY + 17 + bobOffset - crouchOffset, 3, 3);
+                
+                ctx.fillStyle = this.color;
+                ctx.fillRect(renderX + 8, renderY + 33 + bobOffset - crouchOffset, 32, 25);
+                
+                ctx.fillStyle = this.accentColor;
+                ctx.fillRect(renderX + 10, renderY + 38 + bobOffset - crouchOffset, 12, 4);
+                ctx.fillRect(renderX + 26, renderY + 38 + bobOffset - crouchOffset, 12, 4);
+                
+                ctx.fillStyle = '#666';
+                ctx.fillRect(renderX + 12, renderY + 48 + bobOffset - crouchOffset, 8, 16);
+                ctx.fillRect(renderX + 28, renderY + 48 + bobOffset - crouchOffset, 8, 16);
+                
+                const legOffset = this.state === 'moving' ? Math.sin(this.animTimer * 0.5) * 4 : 0;
+                ctx.fillStyle = '#333';
+                ctx.fillRect(renderX + 12, renderY + 58 + bobOffset + legOffset, 8, 6);
+                ctx.fillRect(renderX + 28, renderY + 58 + bobOffset - legOffset, 8, 6);
+                
+                ctx.fillStyle = this.color;
+                const armY = this.state === 'attacking' ? -30 : -25;
+                ctx.fillRect(renderX - 4, renderY + 35 + bobOffset - crouchOffset, 8, 16);
+                ctx.fillRect(renderX + 44, renderY + 35 + bobOffset - crouchOffset, 8, 16);
+                
+                ctx.fillStyle = this.accentColor;
+                ctx.fillRect(renderX - 4, renderY + 45 + bobOffset - crouchOffset, 8, 6);
+                ctx.fillRect(renderX + 44, renderY + 45 + bobOffset - crouchOffset, 8, 6);
+
+                ctx.restore();
+
+                this.renderHUD(ctx);
+            }
+
+            renderHUD(ctx) {
+                const hudX = this.x - 40;
+                const hudY = this.y - this.height - 25;
+                
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(hudX - 5, hudY - 5, 90, 20);
+                
+                const hpPercent = this.hp / this.maxHp;
+                const hpWidth = 70 * hpPercent;
+                
+                ctx.fillStyle = '#333';
+                ctx.fillRect(hudX, hudY, 70, 8);
+                
+                let hpColor = '#00ff00';
+                if (hpPercent < 0.3) hpColor = '#ff0000';
+                else if (hpPercent < 0.6) hpColor = '#ffff00';
+                
+                ctx.fillStyle = hpColor;
+                ctx.fillRect(hudX, hudY, hpWidth, 8);
+                
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(hudX - 5, hudY + 10, 90, 6);
+                
+                const energyPercent = this.energy / this.maxEnergy;
+                ctx.fillStyle = '#00ffff';
+                ctx.fillRect(hudX, hudY + 11, 70 * energyPercent, 4);
+                
+                if (this.isSpecialReady && this.energy >= this.maxEnergy) {
+                    ctx.fillStyle = '#FFD700';
+                    ctx.font = '8px "Press Start 2P"';
+                    ctx.fillText('★', hudX + 60, hudY + 4);
+                }
+            }
+        }
+
+        class InputManager {
+            constructor() {
+                this.keys = {};
+                
+                window.addEventListener('keydown', (e) => {
+                    this.keys[e.code] = true;
+                    this.updateKeyDisplay(e.code, true);
+                    
+                    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                        e.preventDefault();
+                    }
+                });
+                
+                window.addEventListener('keyup', (e) => {
+                    this.keys[e.code] = false;
+                    this.updateKeyDisplay(e.code, false);
+                });
+            }
+
+            updateKeyDisplay(code, pressed) {
+                const keyMap = {
+                    'KeyW': 'key-w',
+                    'KeyA': 'key-a',
+                    'KeyS': 'key-s',
+                    'KeyD': 'key-d',
+                    'Space': 'key-space',
+                    'KeyQ': 'key-q',
+                    'ArrowUp': 'key-up',
+                    'ArrowDown': 'key-down',
+                    'ArrowLeft': 'key-left',
+                    'ArrowRight': 'key-right',
+                    'Enter': 'key-enter',
+                    'KeyP': 'key-p'
+                };
+                
+                const elementId = keyMap[code];
+                if (elementId) {
+                    const element = document.getElementById(elementId);
+                    if (element) {
+                        if (pressed) {
+                            element.classList.add('pressed');
+                        } else {
+                            element.classList.remove('pressed');
+                        }
+                    }
+                }
+            }
+
+            isPressed(key) {
+                return this.keys[key] === true;
+            }
+
+            reset() {
+                this.keys = {};
+            }
+        }
+
+        class GameController {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.input = new InputManager();
+                
+                this.particles = [];
+                this.stars = [];
+                this.backgroundElements = [];
+                
+                this.gameState = 'menu';
+                this.winner = null;
+                
+                this.initStars();
+                this.initBackgroundElements();
+                this.initMechas();
+                this.bindEvents();
+                
+                this.lastTime = 0;
+                this.gameLoop = this.gameLoop.bind(this);
+                requestAnimationFrame(this.gameLoop);
+            }
+
+            initStars() {
+                for (let i = 0; i < 50; i++) {
+                    this.stars.push({
+                        x: Math.random() * 900,
+                        y: Math.random() * 300,
+                        size: Math.random() * 2 + 1,
+                        twinkle: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            initBackgroundElements() {
+                for (let i = 0; i < 8; i++) {
+                    this.backgroundElements.push({
+                        x: i * 120 + Math.random() * 40,
+                        height: 50 + Math.random() * 100,
+                        width: 30 + Math.random() * 40
+                    });
+                }
+            }
+
+            initMechas() {
+                this.mecha1 = new Mecha(200, '红色暴风', '#FF4444', '#FF8888', {
+                    moveLeft: 'KeyA',
+                    moveRight: 'KeyD',
+                    jump: 'KeyW',
+                    crouch: 'KeyS',
+                    attack: 'Space',
+                    defend: 'ShiftLeft',
+                    special: 'KeyQ'
+                }, {
+                    maxHp: 100,
+                    attackPower: 12,
+                    defense: 0.2,
+                    speed: 5
+                });
+
+                this.mecha2 = new Mecha(700, '蓝色雷霆', '#4444FF', '#8888FF', {
+                    moveLeft: 'ArrowLeft',
+                    moveRight: 'ArrowRight',
+                    jump: 'ArrowUp',
+                    crouch: 'ArrowDown',
+                    attack: 'Enter',
+                    defend: 'ShiftRight',
+                    special: 'KeyP'
+                }, {
+                    maxHp: 120,
+                    attackPower: 15,
+                    defense: 0.3,
+                    speed: 4
+                });
+
+                this.mechas = [this.mecha1, this.mecha2];
+            }
+
+            bindEvents() {
+                document.getElementById('startBtn').addEventListener('click', () => {
+                    this.startGame();
+                });
+                
+                document.getElementById('restartBtn').addEventListener('click', () => {
+                    this.resetGame();
+                });
+            }
+
+            startGame() {
+                document.getElementById('menuOverlay').classList.add('hidden');
+                document.getElementById('gameOverOverlay').classList.add('hidden');
+                this.gameState = 'playing';
+            }
+
+            resetGame() {
+                this.initMechas();
+                this.particles = [];
+                this.winner = null;
+                this.startGame();
+            }
+
+            checkCollisions() {
+                const m1 = this.mecha1;
+                const m2 = this.mecha2;
+                
+                const minDistance = 40;
+                const dx = m1.x - m2.x;
+                const distance = Math.abs(dx);
+                
+                if (distance < minDistance) {
+                    const overlap = minDistance - distance;
+                    const pushDir = dx > 0 ? 1 : -1;
+                    m1.x += pushDir * overlap / 2;
+                    m2.x -= pushDir * overlap / 2;
+                }
+            }
+
+            checkWinCondition() {
+                if (this.mecha1.hp <= 0) {
+                    this.winner = 'blue';
+                    this.gameState = 'gameover';
+                    this.showGameOver('蓝色雷霆');
+                } else if (this.mecha2.hp <= 0) {
+                    this.winner = 'red';
+                    this.gameState = 'gameover';
+                    this.showGameOver('红色暴风');
+                }
+            }
+
+            showGameOver(winner) {
+                const overlay = document.getElementById('gameOverOverlay');
+                const text = document.getElementById('winnerText');
+                
+                text.textContent = `🎉 ${winner} 获胜! 🎉`;
+                text.className = 'winner-text ' + (this.winner === 'red' ? 'red' : 'blue');
+                
+                overlay.classList.remove('hidden');
+            }
+
+            spawnHitParticles(x, y, color) {
+                for (let i = 0; i < 8; i++) {
+                    this.particles.push(new Particle(
+                        x, y, color,
+                        (Math.random() - 0.5) * 8,
+                        (Math.random() - 0.5) * 8 - 3,
+                        20 + Math.random() * 10
+                    ));
+                }
+            }
+
+            update() {
+                if (this.gameState !== 'playing') return;
+
+                this.mecha1.update(this.input, this.mecha2);
+                this.mecha2.update(this.input, this.mecha1);
+
+                this.checkCollisions();
+                this.checkWinCondition();
+
+                this.particles = this.particles.filter(p => p.update());
+
+                if (this.mecha1.hurtTimer > 10 && this.mecha1.state === 'hurt') {
+                    this.spawnHitParticles(this.mecha1.x, this.mecha1.y - 40, '#FF4444');
+                    this.mecha1.state = 'idle';
+                }
+                
+                if (this.mecha2.hurtTimer > 10 && this.mecha2.state === 'hurt') {
+                    this.spawnHitParticles(this.mecha2.x, this.mecha2.y - 40, '#4444FF');
+                    this.mecha2.state = 'idle';
+                }
+            }
+
+            render() {
+                this.ctx.fillStyle = '#1a1a2e';
+                this.ctx.fillRect(0, 0, 900, 450);
+
+                this.renderBackground();
+                this.renderGround();
+                
+                this.mechas.forEach(m => m.render(this.ctx));
+                
+                this.particles.forEach(p => p.render(this.ctx));
+
+                this.renderCenterLine();
+            }
+
+            renderBackground() {
+                this.ctx.fillStyle = '#0a0a1a';
+                for (let i = 0; i < this.stars.length; i++) {
+                    const star = this.stars[i];
+                    star.twinkle += 0.05;
+                    const alpha = 0.3 + Math.sin(star.twinkle) * 0.3;
+                    
+                    this.ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                    this.ctx.fillRect(star.x, star.y, star.size, star.size);
+                }
+
+                this.ctx.fillStyle = '#2a2a4e';
+                for (const elem of this.backgroundElements) {
+                    this.ctx.fillRect(elem.x, 380 - elem.height, elem.width, elem.height);
+                    
+                    this.ctx.fillStyle = '#3a3a5e';
+                    for (let y = 380 - elem.height + 10; y < 380; y += 20) {
+                        for (let x = elem.x + 5; x < elem.x + elem.width - 5; x += 15) {
+                            this.ctx.fillRect(x, y, 8, 12);
+                        }
+                    }
+                    this.ctx.fillStyle = '#2a2a4e';
+                }
+            }
+
+            renderGround() {
+                this.ctx.fillStyle = '#4a4a6a';
+                this.ctx.fillRect(0, GROUND_Y, 900, 10);
+                
+                for (let x = 0; x < 900; x += 20) {
+                    this.ctx.fillStyle = x % 40 === 0 ? '#5a5a7a' : '#3a3a5a';
+                    this.ctx.fillRect(x, GROUND_Y, 20, 3);
+                }
+                
+                this.ctx.fillStyle = '#3a3a5a';
+                this.ctx.fillRect(0, GROUND_Y + 10, 900, 60);
+            }
+
+            renderCenterLine() {
+                this.ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+                this.ctx.setLineDash([10, 10]);
+                this.ctx.beginPath();
+                this.ctx.moveTo(450, 50);
+                this.ctx.lineTo(450, GROUND_Y);
+                this.ctx.stroke();
+                this.ctx.setLineDash([]);
+            }
+
+            gameLoop(timestamp) {
+                const deltaTime = timestamp - this.lastTime;
+                this.lastTime = timestamp;
+
+                this.update();
+                this.render();
+
+                requestAnimationFrame(this.gameLoop);
+            }
+        }
+
+        window.addEventListener('load', () => {
+            new GameController();
+        });
+    </script>
+</body>
+</html>
